@@ -1,0 +1,519 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{SmallCapsFigTabCaptions=false}
+\usepackage[top=2.0cm,bottom=2.0cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage[colorlinks=true,linkcolor=primary,urlcolor=accent,citecolor=primary,
+  pdftitle={Projet Data Mining - Climat de l'Algérie (ERA5-Land)},pdfauthor={Yahia Azil, Mohamed Mounir Chemlal}]{hyperref}
+
+\definecolor{primary}{RGB}{0,70,127}
+\definecolor{accent}{HTML}{2E86C1}
+\definecolor{thesisgray}{RGB}{90,90,90}
+\titleformat{\section}[block]{\large\bfseries\color{primary}}{Étape~\thesection\enspace---}{0.6em}{}[\vspace{-0.2em}\textcolor{primary}{\titlerule[0.8pt]}\vspace{0.2em}]
+\titleformat{\subsection}[block]{\normalsize\bfseries\color{primary!85!black}}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.9em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.6em}{0.25em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{thesisgray}\textit{Projet Data Mining --- Climat de l'Algérie (ERA5-Land)}}
+\fancyhead[R]{\small\color{thesisgray}AZIL~Y. \& CHEMLAL~M.~M.}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setstretch{1.04}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlist{leftmargin=1.4em,itemsep=1pt,topsep=2pt}
+\newcommand{\var}[1]{\texttt{#1}}
+\renewcommand{\arraystretch}{1.055}
+\setlength{\parskip}{2pt}
+\newcommand{\figopt}[2][0.9]{\includegraphics[width=#1\textwidth]{#2}}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1.5em}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\figurename}{Figure}}
+\newcommand{\degC}{\,^{\circ}\mathrm{C}}
+\begin{document}
+\hypersetup{pageanchor=false}
+% ==================== PAGE DE GARDE ====================
+\begin{titlepage}
+    \thispagestyle{empty}\centering
+    \noindent
+    \begin{minipage}[c]{0.18\textwidth}\centering
+        \IfFileExists{usthb.png}{\includegraphics[width=2.1cm]{usthb.png}}{\fbox{\rule{0pt}{1.5cm}\rule{1.5cm}{0pt}}}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.60\textwidth}\centering
+        {\small\textbf{République Algérienne Démocratique et Populaire}}\\[0.2cm]
+        {\small Ministère de l'Enseignement Supérieur et de la Recherche Scientifique}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.18\textwidth}\centering
+        \IfFileExists{usthb.png}{\includegraphics[width=2.1cm]{usthb.png}}{\fbox{\rule{0pt}{1.5cm}\rule{1.5cm}{0pt}}}
+    \end{minipage}
+    \vspace{1.4cm}
+
+    {\Large \textbf{\textcolor{primary}{Université des Sciences et de la Technologie Houari Boumediene}}}\\[0.3cm]
+    {\large Faculté d'Informatique}\\[0.2cm]
+    {\large Département d'Intelligence Artificielle et Systèmes d'Information}
+    \vspace{1.3cm}
+
+    {\large \textbf{Rapport de Projet --- Module Data Mining}}\\[0.2cm]
+    Domaine : Informatique\\
+    Spécialité : Systèmes d'Information Intelligents (M2 SII)
+    \vspace{1.6cm}
+
+    \textcolor{primary}{\rule{\linewidth}{1.0pt}}\\[0.5cm]
+    {\Large \textbf{\textcolor{primary}{Thème}}}\\[0.4cm]
+    {\Large \textbf{Prévision mensuelle de la classe de température à 2\,m et analyse non supervisée de l'évolution climatique en Algérie (2015--2025)}}\\[0.3cm]
+    {\normalsize Données ERA5-Land --- résolution agrégée $2\times 2$ pixels}\\[0.5cm]
+    \textcolor{primary}{\rule{\linewidth}{1.0pt}}
+    \vspace{1.8cm}
+
+    \noindent
+    \begin{minipage}[t]{0.46\textwidth}\begin{flushleft}
+        \textbf{Réalisé par :}\\[0.2cm]
+        M.\ \textsc{Chemlal} Mohamed Mounir\\
+        M.\ \textsc{Azil} Yahia
+    \end{flushleft}\end{minipage}\hfill
+    \begin{minipage}[t]{0.46\textwidth}\begin{flushright}
+        \textbf{Année universitaire :}\\[0.2cm]
+        2026--2027\\[0.3cm]
+        \textbf{Cadre :}\\
+        Projet de TP --- Data Mining
+    \end{flushright}\end{minipage}
+    \vfill
+    \textbf{M2 SII --- USTHB}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\raggedbottom
+
+% Résumé et données
+\section*{Résumé}
+Sur les $130\,128$ prévisions de 2024 et 2025, la forêt aléatoire arrive en tête des six modèles avec un F1 macro de $0{,}882$. Elle dépasse la persistance ($0{,}706$), mais la moyenne historique du même lieu et du même mois fait mieux ($0{,}929$).
+
+Entre 2015 et 2025, K-Means avec ACP rattache $432$ blocs supplémentaires au groupe le plus frais. Pourtant, tous se sont réchauffés, de $0{,}73\degC$ en moyenne. Pour expliquer ce résultat, nous comparons les cartes annuelles à celles obtenues avec les centres de 2015.
+
+\section*{Introduction et données}
+Les mesures du mois courant permettent-elles de prévoir la classe de température du mois suivant ? Pour étudier aussi les contrastes entre le littoral et le Sahara, nous croisons les moyennes mensuelles ERA5-Land \cite{munoz2021,cds} avec le contour de l'Algérie fourni par Simplemaps \cite{simplemaps}.
+
+Les douze variables couvrent $132$ mois consécutifs, de janvier 2015 à décembre 2025, sur une grille de $183\times208$ points espacés de $0{,}1^\circ$.
+
+\section{Analyse exploratoire et prétraitement}
+\subsection{Masque national et agrégation spatiale}
+Sur les $21\,257$ centres en Algérie, les mêmes $12$ points du littoral nord sont vides chaque mois, soit $1\,584$ valeurs manquantes par variable. Nous les excluons du calcul des moyennes par bloc de $2\times2$ pixels. Les remplacer par zéro aurait abaissé artificiellement les températures côtières.
+
+Nous conservons $5\,199$ blocs complets et $223$ blocs de bordure ayant un à trois points valides, soit \textbf{$5\,422$ blocs} au pas de $0{,}2^\circ$. Pour les moyennes nationales et les parts de surface, le poids d'un bloc est la somme des cosinus des latitudes de ses points valides.
+
+\subsection{Rupture des cumuls entre septembre 2022 et février 2024}
+Sur les 18 mois en orange, le rapport médian entre rayonnement thermique net et référence saisonnière tombe à $48{,}4\,\%$, contre près de $100\,\%$ avant et après. La température ne présente pas cette rupture (figure~\ref{fig:ecmwf}).
+
+\begin{figure}[H]\centering
+\figopt[0.71]{figures/01_controle_ecmwf.png}
+\caption{Rayonnement thermique (\var{str}) et température (\var{t2m}). Écarts à la médiane du même mois sur 2015--2020.}\label{fig:ecmwf}
+\end{figure}
+ 
+Le défaut signalé par l'ECMWF \cite{ecmwf} touche les quatre flux d'énergie, le ruissellement, l'évaporation et les précipitations. Faute d'extraction corrigée à 00~h UTC, nous remplaçons les sept cumuls par la \textbf{médiane du même bloc et du même mois sur 2015--2020}. Nous préservons ainsi les couples de mois consécutifs au prix d'une variabilité réduite. Nous signalons les $683\,172$ valeurs estimées et conservons les températures observées.
+
+\clearpage
+
+\subsection{Variabilité et choix des transformations}
+Pour comparer les séries, nous exprimons les températures en degrés Celsius, la pression en hPa et les hauteurs d'eau en mm/j. Les énergies cumulées sur un jour sont divisées par $86\,400$ pour obtenir des flux en W/m$^2$.
+
+Sur 2015--2020, la pression varie peu autour de sa moyenne ($952\pm34$~hPa). Le ruissellement paraît aussi peu variable, mais pour une autre raison. Dans $98{,}1\,\%$ des cas, sa distance à la médiane reste inférieure à $1\,\%$ de l'étendue, alors que son asymétrie atteint $36{,}5$. Les rares valeurs élevées étirent donc fortement l'échelle.
+
+La règle de Tukey signale comme atypiques $15{,}8\,\%$ des valeurs de ruissellement, $14{,}5\,\%$ des précipitations et $16{,}2\,\%$ de l'évaporation. Dans les régions arides, une pluie ponctuelle peut suffire à dépasser ces limites. Nous conservons ces observations plausibles et appliquons $\log(1+x)$ à la pluie et au ruissellement pour réduire leur poids dans les distances tout en conservant les zéros.
+
+\subsection{Que reste-t-il des corrélations une fois la saison retirée ?}
+Sur 2015--2020, le Nord ($\geq 33^\circ$) affiche $17{,}6\degC$ en moyenne contre $25{,}9\degC$ au Sud ($<26^\circ$) et reçoit quinze fois plus de pluie. L'asymétrie des précipitations justifie la corrélation de rang de Spearman. Pluie et ruissellement sont très liés ($\rho=0{,}98$), tout comme évaporation et flux latent ($\rho\simeq1$). Ces deux dernières variables peuvent donc donner un poids excessif au même phénomène dans les distances de kNN.
+
+Avec Pearson, le lien linéaire entre rayonnement thermique net et température du même mois vaut environ $-0{,}87$ au nord et au centre, et $-0{,}76$ au sud. Pour la \textbf{température du mois suivant}, la corrélation nationale passe de $-0{,}846$ à $-0{,}070$ après retrait du cycle de chaque bloc. Pour le rayonnement solaire, elle passe de $+0{,}817$ à $+0{,}043$. Cette chute justifie de comparer les modèles à une référence qui connaît déjà la saison habituelle de chaque lieu.
+
+\subsection{Prévoir la classe du mois suivant}
+Au mois $t$, nous utilisons le point de rosée à 2~m, les flux de chaleur latente et sensible, les rayonnements nets solaire et thermique, le ruissellement, l'évaporation totale, les composantes $u$ et $v$ du vent à 10~m, la pression de surface, les précipitations totales, le mois et l'année. Ces \textbf{treize entrées} sont associées à la température à 2~m du même bloc en $t+1$. Novembre 2025 fournit les dernières entrées vérifiables.
+
+Nous séparons les dates cibles avant de calculer les seuils (tableau~\ref{tab:split}). L'étendue d'apprentissage, de $0{,}844$ à $41{,}060\degC$, donne trois intervalles de même largeur, environ $13{,}405\degC$. Les seuils restent fixes à $14{,}250$ et $27{,}655\degC$ (valeurs arrondies). Une température au seuil rejoint la classe supérieure. Les valeurs futures hors de l'étendue initiale rejoignent la classe extrême correspondante.
+
+\begin{table}[H]\centering\small
+\caption{Découpage chronologique des $710\,282$ couples.}\label{tab:split}
+\begin{tabular}{lrrccc}
+\toprule
+\textbf{Période} & \textbf{Mois cibles} & \textbf{Lignes} & \textbf{Froide} & \textbf{Modérée} & \textbf{Chaude}\\
+\midrule
+Apprentissage (02/2015--12/2020) & 71 & 384\,962 & 17{,}9\,\% & 42{,}7\,\% & 39{,}4\,\% \\
+Validation (2021--2022) & 24 & 130\,128 & 15{,}3\,\% & 45{,}2\,\% & 39{,}5\,\% \\
+Ajout au réajustement (2023) & 12 & 65\,064 & 17{,}6\,\% & 43{,}4\,\% & 39{,}0\,\% \\
+Test (2024--2025) & 24 & 130\,128 & 16{,}3\,\% & 42{,}9\,\% & 40{,}8\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Construire les profils annuels}
+Pour chacun des $59\,642$ couples bloc-année, nous conservons les douze températures et les douze rayonnements thermiques nets mensuels. Pour chaque série, nous ajoutons la moyenne annuelle, son écart à la moyenne locale de 2015--2020 et la pente sur les onze années, exprimée par décennie. Ces \textbf{30 variables} distinguent le cycle saisonnier, les écarts locaux et la tendance. La pente est commune aux onze profils d'un lieu et reste réservée à l'analyse rétrospective.
+
+\clearpage
+
+% Prévision de la température
+\section{Apprentissage supervisé}
+\subsection{Protocole de comparaison}
+Avec seulement $17{,}9\,\%$ de cas froids, l'exactitude globale peut masquer les erreurs sur cette classe. Nous privilégions le \textbf{F1 macro de validation} et suivons la précision et le rappel par classe.
+
+Le vote majoritaire et le vote souple associent à poids égaux kNN, le SVM à noyau gaussien et la forêt aléatoire \cite{breiman2001}. Le premier retient la classe modérée en cas d'égalité entre les trois classes. Le second utilise la moyenne des probabilités. Pour le SVM, nous réservons les douze derniers mois de chaque échantillon d'apprentissage à la calibration sigmoïde, avant toute standardisation ou duplication. Nous évaluons aussi AdaBoost \cite{freund1997} séparément.
+
+\textbf{Expériences répétées.} Nous tirons cinq échantillons de $5\,680$ lignes, stratifiés par date et par classe, soit $80$ blocs par mois en moyenne. Chaque essai utilise les mêmes $3\,600$ observations de validation. Nous calculons le centrage et la réduction sur les seules lignes d'ajustement, avant toute duplication, pour que les unités ne dominent pas les distances. Les graines $42$, $107$, $233$, $419$ et $631$ permettent de refaire les tirages.
+
+\textbf{Comparaison finale.} Nous tirons ensuite $600$ blocs par mois sans remise. Pour limiter le temps de calcul du SVM, nous utilisons un sous-échantillon stratifié d'environ $180$ blocs par mois. Les six modèles sont comparés sur $14\,400$ observations de validation, puis réajustés jusqu'en décembre 2023. Le test couvre tous les blocs des 24 mois suivants. Les modèles restent fixes et reçoivent chaque mois les mesures du mois précédent.
+
+\subsection{Faut-il rééquilibrer les classes ?}
+À paramètres fixes, nous retirons au hasard $20\,\%$ des cas modérés, dupliquons $20\,\%$ des cas froids ou combinons les deux opérations. La classe chaude reste intacte. Ces $20\,\%$ portent sur chaque classe ciblée. Au premier tirage, les $204$ duplications ajoutent ainsi $3{,}6\,\%$ au total de départ.
+
+\begin{table}[H]\centering\small
+\caption{Effectifs du premier tirage hors SVM et scores moyens sur six modèles et cinq tirages.}\label{tab:reb}
+\begin{tabular}{lrrcccc}
+\toprule
+\textbf{Stratégie} & \textbf{Retirées} & \textbf{Dupl.} & \textbf{\shortstack{Part\\froide}} & \textbf{F1 macro} & \textbf{\shortstack{Rappel\\du froid}} & \textbf{\shortstack{Précision\\du froid}}\\
+\midrule
+Témoin & 0 & 0 & 18{,}0\,\% & 0{,}8228 & 86{,}92\,\% & 69{,}05\,\% \\
+Sous-échantillonnage & 485 & 0 & 19{,}6\,\% & 0{,}8215 & 89{,}25\,\% & 67{,}90\,\% \\
+Duplication des cas froids & 0 & 204 & 20{,}8\,\% & 0{,}8224 & 89{,}10\,\% & 67{,}67\,\% \\
+Combinaison & 485 & 204 & 22{,}7\,\% & 0{,}8178 & 90{,}73\,\% & 66{,}35\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\figopt[0.83]{figures/24_reequilibrage.png}
+\caption{Écarts au témoin en points. R et P désignent le rappel et la précision de la classe froide.}\label{fig:reeq}
+\end{figure}
+
+Pour kNN, la combinaison gagne $10{,}24$ points de rappel du froid mais perd $7{,}51$ points de précision. Nous retenons la \textbf{duplication de 20\,\% des cas froids}. Des trois corrections, elle préserve le mieux le F1 macro moyen. Face au témoin, elle gagne $2{,}18$ points de rappel du froid et en perd $1{,}38$ en précision. Nous acceptons cette légère baisse de F1 pour mieux détecter les cas froids.
+
+\clearpage
+
+\subsection{Optimisation bayésienne de kNN et du SVM}\label{sec:bo}
+Sur chaque tirage, nous évaluons trois configurations initiales, puis cinq proposées successivement par un processus gaussien à noyau de Matérn. À chaque étape, nous maximisons l'amélioration espérée, qui tient compte du gain prédit et de son incertitude \cite{snoek2012}. Pour kNN, nous faisons varier le nombre de voisins et leur pondération. Pour le SVM, nous faisons varier $C$ et $\gamma$. Les valeurs de $k$, $C$ et $\gamma$ sont représentées sur une échelle logarithmique.
+
+\begin{figure}[H]\centering
+\figopt[0.9]{figures/25_optimisation.png}
+\caption{Meilleur F1 macro atteint à chaque essai. Les traits fins représentent les cinq tirages. La recherche guidée commence après le troisième essai.}\label{fig:bo}
+\end{figure}
+
+Du troisième au huitième essai, le meilleur F1 moyen passe de $0{,}7642$ à $0{,}8380$ pour le SVM, contre $0{,}8143$ à $0{,}8171$ pour kNN (figure~\ref{fig:bo}). Le gain du SVM dépend du point de départ et du couple $(C,\gamma)$ choisi.
+
+Pour éviter de retenir un réglage favorisé par un seul tirage, nous avons réévalué chaque finaliste sur les cinq échantillons, en réutilisant les scores déjà disponibles.
+
+\begin{table}[H]\centering\small
+\caption{Finalistes sur la validation rapide de 2021--2022. Moyenne $\pm$ écart-type sur cinq tirages.}\label{tab:bo}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Modèle} & \textbf{Réglage} & \textbf{F1 macro} & \textbf{Exactitude}\\
+\midrule
+kNN & $k=13$, poids uniformes & 0{,}8139$\pm$0{,}0092 & 0{,}8308$\pm$0{,}0079 \\
+kNN & $k=19$, poids uniformes & 0{,}8149$\pm$0{,}0063 & 0{,}8312$\pm$0{,}0050 \\
+kNN & $k=19$, poids $1/d$ & 0{,}8156$\pm$0{,}0075 & 0{,}8318$\pm$0{,}0056 \\
+kNN & $\mathbf{k=25}$, poids $1/d$ & \bfseries 0{,}8169$\pm$0{,}0070 & \bfseries 0{,}8324$\pm$0{,}0064 \\
+kNN & $k=45$, poids $1/d$ & 0{,}8150$\pm$0{,}0063 & 0{,}8277$\pm$0{,}0058 \\
+\midrule
+SVM & $C=0{,}25$, $\gamma=0{,}005$ & 0{,}8288$\pm$0{,}0033 & 0{,}8444$\pm$0{,}0035 \\
+SVM & $\mathbf{C=0{,}25}$, $\boldsymbol{\gamma=0{,}01}$ & \bfseries 0{,}8374$\pm$0{,}0051 & \bfseries 0{,}8516$\pm$0{,}0045 \\
+SVM & $C=0{,}25$, $\gamma=0{,}025$ & 0{,}8356$\pm$0{,}0092 & 0{,}8476$\pm$0{,}0084 \\
+SVM & $C=0{,}25$, $\gamma=0{,}05$ & 0{,}8264$\pm$0{,}0119 & 0{,}8384$\pm$0{,}0117 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Avec les confirmations, kNN a demandé $58$ évaluations au lieu de $150$ pour la grille complète, et le SVM $44$ au lieu de $280$. L'annexe~\ref{app:detail} détaille les écarts-types. Pour kNN, l'écart de F1 entre 19 et 25 voisins pondérés ($0{,}0013$) est faible devant la variation entre tirages. Nous gardons 25 voisins, sans conclure à une supériorité systématique.
+
+\subsection{Choix avant le test}
+Sur les $14\,400$ observations de validation, la forêt pondérée de $120$ arbres avec au moins trois observations par feuille arrive en tête des six modèles ($0{,}8742$), de peu devant sa variante sans pondération ($0{,}8734$). Les poids de classe tiennent compte des duplications. Ajouter le sinus et le cosinus du mois et la norme du vent donne $0{,}8726$. Nous gardons donc les treize entrées initiales. Pour AdaBoost, le meilleur des trois essais utilise $70$ arbres de profondeur 3 et un taux d'apprentissage de $0{,}5$.
+
+\clearpage
+
+\subsection{Résultats sur les mois de 2024 et 2025}
+Nous comparons les modèles à trois références. La première prédit toujours la classe majoritaire, la deuxième répète la classe du mois courant. La climatologie locale classe la température moyenne du même mois des années passées, pour chaque bloc. Son historique s'arrête fin 2020 pour la validation et \textbf{fin 2023 pour le test}.
+
+\begin{table}[H]\centering\small
+\caption{$130\,128$ prévisions par modèle. La précision et le rappel sont des moyennes macro.}\label{tab:test}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Modèle} & \textbf{Exactitude} & \textbf{F1 macro} & \textbf{Précision} & \textbf{Rappel} & \textbf{Kappa}\\
+\midrule
+Climatologie locale (référence) & 93{,}63\,\% & 0{,}929 & 0{,}922 & 0{,}938 & 0{,}898 \\
+\midrule
+\textbf{Random Forest} & 88{,}88\,\% & \textbf{0{,}882} & 0{,}884 & 0{,}882 & 0{,}821 \\
+Vote majoritaire (hard) & 87{,}94\,\% & 0{,}871 & 0{,}881 & 0{,}864 & 0{,}805 \\
+Vote souple (soft) & 87{,}89\,\% & 0{,}870 & 0{,}879 & 0{,}864 & 0{,}804 \\
+AdaBoost & 87{,}67\,\% & 0{,}866 & 0{,}871 & 0{,}861 & 0{,}801 \\
+kNN & 85{,}31\,\% & 0{,}844 & 0{,}845 & 0{,}844 & 0{,}764 \\
+SVM & 85{,}01\,\% & 0{,}838 & 0{,}865 & 0{,}821 & 0{,}756 \\
+\midrule
+Persistance & 72{,}24\,\% & 0{,}706 & 0{,}707 & 0{,}704 & 0{,}554 \\
+Classe majoritaire & 42{,}93\,\% & 0{,}200 & 0{,}143 & 0{,}333 & 0{,}000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La forêt gagne $16{,}64$ points d'exactitude sur la persistance. Elle corrige $1\,880$ erreurs de la climatologie locale, mais se trompe dans $8\,068$ cas où celle-ci voit juste. Au total, \textbf{la climatologie réussit $6\,188$ prévisions de plus} sur les mêmes blocs et les mêmes mois.
+
+Sur $1\,000$ rééchantillonnages par séquences de trois mois, les quantiles à $2{,}5\,\%$ et $97{,}5\,\%$ de l'écart de F1 macro (forêt moins climatologie) valent $-0{,}074$ et $-0{,}029$. L'avantage de la climatologie persiste.
+
+\begin{table}[H]\centering\small
+\caption{Précision et rappel par classe sur le test, en pourcentage (P / R).}\label{tab:class}
+\setlength{\tabcolsep}{4.7pt}\begin{tabular}{lccccccc}
+\toprule
+\textbf{Classe} & \textbf{Forêt} & \textbf{Vote dur} & \textbf{Vote souple} & \textbf{AdaBoost} & \textbf{kNN} & \textbf{SVM} & \textbf{Climatologie}\\
+\midrule
+Froide & 84 / 86 & 87 / 81 & 86 / 80 & 84 / 80 & 81 / 80 & 88 / 71 & 86 / 94 \\
+Modérée & 84 / 91 & 83 / 91 & 83 / 90 & 84 / 87 & 83 / 82 & 78 / 91 & 93 / 93 \\
+Chaude & 96 / 88 & 95 / 88 & 94 / 88 & 92 / 91 & 89 / 90 & 94 / 84 & 98 / 95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\figopt[0.74]{figures/07_confusions.png}
+\caption{Classes observées en ligne et prévues en colonne. Les pourcentages se lisent par ligne.}\label{fig:conf}
+\end{figure}
+
+Le vote majoritaire détecte $80{,}6\,\%$ des cas froids contre $85{,}7\,\%$ pour la forêt. Les deux votes donnent le même poids aux trois membres, dont le SVM ($71{,}1\,\%$). Celui-ci dispose de moins de données et sa calibration finale repose sur 2023, année où les sept cumuls ont été estimés.
+
+\clearpage
+
+\subsection{Où la forêt se trompe-t-elle ?}
+Les six modèles confondent uniquement des classes voisines. Pour la forêt, $7\,123$ des $14\,472$ erreurs surviennent à un degré ou moins d'un seuil. Cette zone concentre \textbf{$49{,}2\,\%$ des erreurs} pour $14{,}0\,\%$ des observations. Le taux d'erreur y atteint $39{,}1\,\%$, contre $6{,}6\,\%$ ailleurs. Ce diagnostic utilise la température observée après la prévision.
+
+La forêt dépasse la climatologie trois mois sur 24. En octobre 2024, son mois le plus difficile, elle obtient $63{,}6\,\%$ de bonnes réponses contre $86{,}1\,\%$ pour la climatologie. Sur l'ensemble du test, son taux d'erreur atteint $12{,}1\,\%$ au sud et $9{,}8\,\%$ au nord.
+
+\begin{figure}[H]\centering
+\figopt[0.84]{figures/10_decembre_2025.png}
+\caption{Décembre 2025. La forêt sous-estime l'étendue de la zone froide.}\label{fig:dec}
+\end{figure}
+
+Entre novembre et décembre 2025, l'exactitude tombe de $97{,}82\,\%$ à $72{,}93\,\%$. Sur les $1\,468$ erreurs de décembre, $1\,463$ correspondent à des blocs froids annoncés modérés. Ils forment une bande où la moyenne atteint $12{,}88\degC$, soit $1{,}37\degC$ sous le premier seuil.
+
+\subsection{Rôle des variables et coût de la prévision}
+Sur $5\,000$ cas de test, permuter le mois fait perdre en moyenne $0{,}182$ de F1 macro sur trois essais. Viennent ensuite les rayonnements thermique ($0{,}135$) et solaire ($0{,}097$), puis la pression ($0{,}040$). L'année a peu d'effet. Des variables corrélées peuvent se substituer l'une à l'autre, ce qui limite la portée de ce classement.
+
+kNN s'ajuste en $0{,}15$~s, puis demande $26{,}25$~s pour le test. La forêt prend $10{,}93$~s à l'ajustement et $0{,}72$~s pour les mêmes prévisions. Ce gain compte pour la production répétée de cartes (annexe~\ref{app:detail}).
+
+
+% Regroupement des profils annuels
+\section{Clustering des profils climatiques}
+\subsection{Régler les quatre méthodes sur 2015 et 2025}
+Pour préserver les décalages d'une année à l'autre, nous standardisons les 30 variables à partir des deux années pilotes réunies. Les six axes de l'ACP ajustée sur ces années conservent $95{,}95\,\%$ de la variance. Nous testons chaque méthode avec et sans ACP et évaluons les partitions dans les \textbf{30 dimensions standardisées} pour comparer les mêmes distances.
+
+Par année et par représentation, nous testons 5 réglages de K-Means, 18 de DBSCAN, 10 d'AGNES et 10 d'AutoEncoder--K-Means, soit \textbf{172 essais}. Nous privilégions les réglages évaluables sur les deux années. Pour les départager, nous estimons la silhouette sur les mêmes $1\,400$ blocs, puis soustrayons la fraction de bruit et une pénalité de $0{,}20$ si le deuxième groupe couvre moins de $3\,\%$ des blocs. Cette règle limite les solutions qui isolent quelques sites.
+
+K-Means et AGNES retiennent deux groupes, avec liaison moyenne pour AGNES. L'autoencodeur $(16,d,16)$ retient $d=2$ sans ACP et $d=3$ avec ACP, puis deux centres. Pour DBSCAN, le minimum est de 60 observations et le rayon suit le 85\textsuperscript{e} percentile des distances au voisin de rang 60. Le nombre de groupes varie alors entre un et trois.
+\clearpage
+\subsection{Comparer les 88 partitions annuelles}
+Nous réajustons les huit configurations sur les $5\,422$ blocs de chacune des onze années. En 2015 et 2025, nous répétons aussi chaque ajustement sur deux tirages de $85\,\%$ des blocs. Nous comparons chaque partition à la partition complète restreinte aux mêmes blocs. La stabilité du tableau~\ref{tab:clust} correspond à la moyenne de ces quatre indices de Rand ajustés (ARI) \cite{hubert1985}.
+
+\begin{table}[H]\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Les indices de séparation excluent le bruit et les années à un seul groupe. La couverture porte sur onze ans et la stabilité sur 2015 et 2025.}\label{tab:clust}
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Méthode} & \textbf{ACP} & \textbf{Années} & \textbf{Couv.} & \textbf{Silh.} & \textbf{DB} & \textbf{CH} & \textbf{Dunn} & \textbf{Stab.}\\
+\midrule
+K-Means & Sans & 11/11 & 100{,}0\,\% & 0{,}509 & 0{,}793 & 5\,903 & 0{,}011 & 0{,}977 \\
+\textbf{K-Means} & \textbf{Avec} & 11/11 & 100{,}0\,\% & 0{,}513 & 0{,}786 & 5\,901 & 0{,}011 & \textbf{0{,}992} \\
+AGNES & Sans & 11/11 & 100{,}0\,\% & 0{,}559 & 0{,}639 & 5\,181 & 0{,}033 & 0{,}855 \\
+AGNES & Avec & 11/11 & 100{,}0\,\% & 0{,}560 & 0{,}637 & 5\,281 & 0{,}034 & 0{,}678 \\
+DBSCAN & Sans & 9/11 & 94{,}7\,\% & 0{,}553 & 0{,}493 & 1\,422 & 0{,}054 & 0{,}966 \\
+DBSCAN & Avec & 7/11 & 95{,}9\,\% & 0{,}555 & 0{,}520 & 2\,769 & 0{,}032 & 0{,}767 \\
+AE + K-Means & Sans & 11/11 & 100{,}0\,\% & 0{,}343 & 1{,}079 & 3\,867 & 0{,}008 & 0{,}541 \\
+AE + K-Means & Avec & 11/11 & 100{,}0\,\% & 0{,}421 & 1{,}671 & 3\,765 & 0{,}015 & 0{,}582 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pourquoi retenir K-Means avec ACP ?}
+Nous retenons les méthodes qui couvrent tous les blocs en 2015 et 2025 et distinguent le même nombre de groupes (au moins deux) ces deux années. Nous privilégions ensuite la stabilité au rééchantillonnage, puis la silhouette en cas d'égalité. Exiger que la carte change peu d'une année à l'autre aurait favorisé d'emblée l'absence d'évolution.
+
+\begin{figure}[H]\centering
+\figopt[0.77]{figures/15_huit_cartes.png}
+\caption{Partitions de 2025. Les couleurs suivent l'ordre des températures moyennes de chaque carte. Le gris signale les blocs écartés par DBSCAN.}\label{fig:huit}
+\end{figure}
+
+\textbf{DBSCAN} sans ACP obtient les meilleurs indices de Davies--Bouldin (DB) ($0{,}493$) et de Dunn ($0{,}054$). Ces scores ignorent les $5{,}3\,\%$ de blocs classés comme bruit. De plus, DBSCAN ne distingue qu'un groupe en 2022 et 2024 sans ACP, ainsi qu'en 2019 et 2021 avec ACP.
+
+\textbf{AGNES} avec ACP obtient la meilleure silhouette ($0{,}560$), mais son ARI passe de $0{,}855$ à $0{,}678$ avec la réduction de dimension. L'autoencodeur avec ACP atteint une silhouette de $0{,}570$ sur les deux années pilotes et de $0{,}421$ sur les onze années. Sa frontière dépend fortement de la représentation (figure~\ref{fig:huit}).
+
+\textbf{K-Means avec ACP} couvre tous les blocs et présente le meilleur ARI ($0{,}992$ contre $0{,}977$ sans ACP). L'indice de Calinski--Harabasz (CH), favorable aux groupes compacts, distingue peu les deux variantes ($5\,901$ et $5\,903$). Le faible Dunn ($0{,}011$) invite à la prudence près de la frontière, où deux profils voisins peuvent être séparés.
+
+
+\clearpage
+
+\subsection{Suivre les mêmes groupes de 2015 à 2025}
+Un troisième centre fait apparaître une bande intermédiaire, mais la silhouette sur la grille entière tombe de $0{,}531$ à $0{,}358$ en 2015 et de $0{,}473$ à $0{,}372$ en 2025. Nous gardons donc deux groupes pour suivre les profils annuels.
+
+En 2015, nous appelons G1 le groupe le plus frais et G2 le plus chaud. Chaque année, nous associons les centres à ceux de 2015 par l'algorithme hongrois dans les 30 dimensions standardisées. Un simple échange de numéros ne peut alors plus apparaître comme une transition. La latitude sert à décrire les groupes après l'ajustement.
+
+\begin{table}[H]\centering\small
+\caption{Profils de K-Means avec ACP. Les moyennes tiennent compte de l'aire des blocs.}\label{tab:prof}
+\begin{tabular}{llrrccc}
+\toprule
+\textbf{Année} & \textbf{Groupe} & \textbf{Blocs} & \textbf{Aire} & \textbf{T (°C)} & \textbf{R thermique (W/m$^2$)} & \textbf{Latitude (°N)}\\
+\midrule
+2015 & G1 (plus frais) & 980 & 16{,}63\,\% & 17{,}41 & $-$92{,}7 & 34{,}5 \\
+2015 & G2 (plus chaud) & 4\,442 & 83{,}37\,\% & 24{,}38 & $-$121{,}8 & 26{,}7 \\
+\midrule
+2025 & G1 (plus frais) & 1\,412 & 24{,}42\,\% & 19{,}60 & $-$98{,}6 & 33{,}7 \\
+2025 & G2 (plus chaud) & 4\,010 & 75{,}58\,\% & 25{,}62 & $-$122{,}7 & 26{,}1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\figopt[0.87]{figures/17_atlas_annuel.png}
+\caption{Groupes réajustés chaque année. Le pourcentage indique la part de surface de G2. L'astérisque signale les années comportant du rayonnement estimé.}\label{fig:atlas}
+\end{figure}
+
+La frontière se déplace surtout entre le Nord et le Sahara. La surface de G2 atteint son maximum en 2018 ($85{,}9\,\%$) et son minimum en 2025 ($75{,}6\,\%$). En 2024, elle atteignait encore $84{,}3\,\%$. La baisse entre 2015 et 2025 ne suit donc pas une progression régulière.
+
+Entre les deux dates extrêmes, la température moyenne de G1 passe de $17{,}41$ à $19{,}60\degC$, mais ce groupe gagne aussi $432$ blocs. Sa moyenne reflète à la fois l'évolution des blocs déjà classés G1 et l'arrivée de nouveaux blocs plus au sud. Pour séparer ces effets, nous comparons les températures aux mêmes coordonnées.
+
+\clearpage
+
+\subsection{Une région plus fraîche peut-elle s'étendre pendant un réchauffement ?}
+En conservant les centres de 2015, nous affectons chaque profil annuel au centre le plus proche dans l'espace des six axes. La part du territoire classée G2 passe alors de $83{,}37\,\%$ à $85{,}83\,\%$, soit environ $2{,}5$ points de plus. Avec des centres réajustés chaque année, elle baisse de $7{,}79$ points. \textbf{Le sens de la variation dépend donc du repère choisi.}
+
+\begin{figure}[H]\centering
+\figopt[0.95]{figures/18_surfaces.png}
+\caption{À gauche, part de la surface classée G2 selon les deux repères. À droite, surface ayant changé de groupe depuis l'année précédente avec des centres réajustés.}\label{fig:surfaces}
+\end{figure}
+
+Avec les centres réajustés, le changement annuel le plus marqué intervient entre 2024 et 2025 et concerne $8{,}7\,\%$ du territoire. Un second épisode important apparaît entre 2017 et 2018 ($8{,}0\,\%$). La comparaison des seules années extrêmes ne restitue pas ces mouvements.
+
+\begin{table}[H]\centering\small
+\caption{Transitions entre 2015 et 2025 avec centres réajustés. Les variations de température et les pentes sont calculées aux mêmes endroits puis pondérées par la surface.}\label{tab:trans}
+\begin{tabular}{lrrcc}
+\toprule
+\textbf{Transition} & \textbf{Blocs} & \textbf{Aire} & \textbf{$\Delta T$ (°C)} & \textbf{Pente (°C/décennie)}\\
+\midrule
+G1 $\to$ G1 & 980 & 16{,}63\,\% & $+$1{,}00 & $+$1{,}54 \\
+G1 $\to$ G2 & 0 & 0{,}00\,\% & -- & -- \\
+G2 $\to$ G1 & 432 & 7{,}79\,\% & $+$0{,}73 & $+$1{,}16 \\
+G2 $\to$ G2 & 4\,010 & 75{,}58\,\% & $+$0{,}94 & $+$0{,}95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Les $432$ blocs passés de G2 à G1 sont tous plus chauds en 2025.} Leur température augmente de $0{,}73\degC$ en moyenne, contre $0{,}94\degC$ pour les blocs restés dans G2. Ces lieux se situent du côté frais de la nouvelle frontière alors même qu'ils se sont réchauffés. Aucun bloc ne suit le trajet inverse entre les deux dates.
+
+À l'échelle nationale, la moyenne pondérée passe de $23{,}22\degC$ en 2015 à $24{,}15\degC$ en 2025, avec un maximum de $24{,}70\degC$ en 2024. L'écart entre les deux dates est donc de $+0{,}93\degC$. La droite ajustée sur les onze années donne $+1{,}06\degC$ par décennie. Selon l'année retirée, cette pente varie de $+0{,}88$ à $+1{,}30\degC$ par décennie.
+
+\subsection{Sensibilité aux variables retenues}
+En retirant les six variables dérivées, l'ARI moyen avec les cartes initiales vaut $0{,}788$ sur les huit années sans estimation de rayonnement et $0{,}700$ sur les trois autres. Si nous ne gardons que les douze températures, ces deux scores descendent à $0{,}697$ et $0{,}619$. Le rayonnement apporte donc une information qui modifie les groupes, y compris hors de la période affectée. Ce contrôle ne permet pas de mesurer séparément l'effet du remplacement des cumuls.
+
+\clearpage
+
+\section*{Conclusion et limites}
+
+\textbf{Pour prévoir le mois suivant}, la forêt aléatoire constitue le meilleur compromis parmi les six modèles testés. Avec treize entrées, elle obtient un F1 macro de $0{,}882$ et traite l'ensemble du test en moins d'une seconde une fois entraînée. Sa principale difficulté se situe aux changements de saison. En décembre 2025, par exemple, elle sous-estime nettement l'étendue de la zone froide.
+
+Lorsque l'on dispose de l'historique de chaque bloc, la climatologie locale reste la meilleure prévision de cette étude ($0{,}929$). Elle atteint un rappel de $94{,}2\,\%$ pour la classe froide, contre $85{,}7\,\%$ pour la forêt. Pour prolonger l'expérience, nous chercherions à prévoir l'écart à la moyenne locale à partir des mesures du mois courant, en recalculant cette moyenne uniquement sur le passé disponible à chaque date.
+
+\textbf{Pour suivre les régions climatiques}, nous retenons K-Means avec six axes d'ACP. Son avantage tient à sa stabilité et à la couverture des $5\,422$ blocs. Deux cartes d'un même lieu peuvent lui attribuer des groupes différents sans que la température ait baissé. Les mesures au même endroit et la comparaison à centres fixes sont donc indispensables pour interpréter le déplacement de la frontière.
+
+\subsection*{Portée des résultats}
+\begin{enumerate}
+\item \textbf{Données estimées.} De janvier à mars 2024, les prévisions utilisent des cumuls estimés pour le mois précédent. Le taux d'erreur de la forêt atteint $14{,}7\,\%$ sur ces trois mois, contre $10{,}6\,\%$ sur les autres. Les saisons diffèrent aussi. Une nouvelle analyse avec les cumuls corrigés permettrait de mieux isoler cet effet.
+\item \textbf{Validation temporelle.} Les cibles de 2024 et 2025 restent en dehors de l'ajustement et du réglage des classifieurs. La période 2024--2025 avait toutefois déjà été étudiée dans une version antérieure du projet. Une période supplémentaire permettrait de confirmer ces scores.
+\item \textbf{Échantillonnage et territoire.} Les cinq tirages mesurent la sensibilité au choix des blocs. Les blocs voisins sont corrélés et les lieux du test sont déjà connus. Nous ne pouvons donc pas généraliser directement ces scores à de nouveaux sites.
+\item \textbf{Durée du suivi.} Les années 2015 et 2025 servent au réglage du clustering et les pentes utilisent toute la série. Les cartes décrivent rétrospectivement onze années. Cette durée ne suffit ni à attribuer les variations observées à une cause précise ni à les extrapoler aux décennies suivantes.
+\end{enumerate}
+
+\begin{thebibliography}{99}\small
+\bibitem{munoz2021} Muñoz-Sabater, J.\ et al. (2021). ERA5-Land: a state-of-the-art global reanalysis dataset for land applications. \textit{Earth System Science Data}, 13(9), 4349--4383.
+\bibitem{cds} Copernicus Climate Change Service. \emph{ERA5-Land monthly averaged data from 1950 to present}. Climate Data Store. \url{https://doi.org/10.24381/cds.68d2bb30}
+\bibitem{simplemaps} Simplemaps. \emph{Algeria GIS data}, contour national. \url{https://simplemaps.com/gis/country/dz}
+\bibitem{ecmwf} ECMWF. \emph{ERA5-Land data documentation}. Anomalie des cumuls de septembre 2022 à février 2024. \url{https://confluence.ecmwf.int/pages/viewpage.action?pageId=462911184}
+\bibitem{freund1997} Freund, Y., Schapire, R.\,E. (1997). A decision-theoretic generalization of on-line learning and an application to boosting. \textit{Journal of Computer and System Sciences}, 55(1), 119--139.
+\bibitem{breiman2001} Breiman, L. (2001). Random forests. \textit{Machine Learning}, 45(1), 5--32.
+\bibitem{snoek2012} Snoek, J., Larochelle, H., Adams, R.\,P. (2012). Practical Bayesian optimization of machine learning algorithms. \textit{NeurIPS 25}, 2951--2959.
+\bibitem{hubert1985} Hubert, L., Arabie, P. (1985). Comparing partitions. \textit{Journal of Classification}, 2(1), 193--218.
+\end{thebibliography}
+
+\clearpage
+
+\appendix
+\renewcommand{\arraystretch}{1.0}
+\setlength{\intextsep}{5pt}
+\titleformat{\section}[block]{\large\bfseries\color{primary}}{Annexe~\thesection\enspace---}{0.6em}{}[\vspace{-0.2em}\textcolor{primary}{\titlerule[0.8pt]}\vspace{0.2em}]
+\section{Résultats complémentaires des expériences supervisées}\label{app:detail}
+\subsection{Rééquilibrage à paramètres fixes}
+Les quatre stratégies utilisent les mêmes cinq tirages et la même validation de $3\,600$ observations. Pour le premier tirage, le SVM réserve $960$ lignes à la calibration. Le retrait et la duplication portent donc sur $402$ cas modérés et $172$ cas froids, contre $485$ et $204$ pour les autres modèles de base.
+
+\begin{table}[H]\centering\small
+\caption{F1 macro moyen et écart-type sur cinq tirages. Les votes réutilisent les trois modèles de base.}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Modèle} & \textbf{Témoin} & \textbf{Retrait} & \textbf{Duplication} & \textbf{Combinaison}\\
+\midrule
+Random Forest & $0{,}8624\pm 0{,}0035$ & $0{,}8614\pm 0{,}0016$ & $0{,}8643\pm 0{,}0029$ & $0{,}8623\pm 0{,}0030$ \\
+Vote majoritaire & $0{,}8538\pm 0{,}0097$ & $0{,}8508\pm 0{,}0051$ & $0{,}8544\pm 0{,}0095$ & $0{,}8481\pm 0{,}0076$ \\
+Vote souple & $0{,}8551\pm 0{,}0061$ & $0{,}8488\pm 0{,}0075$ & $0{,}8531\pm 0{,}0079$ & $0{,}8447\pm 0{,}0089$ \\
+AdaBoost & $0{,}8545\pm 0{,}0038$ & $0{,}8567\pm 0{,}0061$ & $0{,}8503\pm 0{,}0077$ & $0{,}8503\pm 0{,}0039$ \\
+kNN & $0{,}8119\pm 0{,}0066$ & $0{,}8076\pm 0{,}0039$ & $0{,}8132\pm 0{,}0043$ & $0{,}8012\pm 0{,}0043$ \\
+SVM & $0{,}6988\pm 0{,}0235$ & $0{,}7034\pm 0{,}0225$ & $0{,}6992\pm 0{,}0329$ & $0{,}7003\pm 0{,}0279$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Confirmation des deux réglages retenus}
+\begin{table}[H]\centering\small
+\caption{Réglages identiques sur les cinq tirages. Moyennes $\pm$ écarts-types en validation.}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Mesure} & \textbf{kNN} ($k=25$, poids $1/d$) & \textbf{SVM} ($C=0{,}25$, $\gamma=0{,}01$)\\
+\midrule
+F1 macro & $0{,}8169\pm 0{,}0070$ & $0{,}8374\pm 0{,}0051$ \\
+Exactitude & $0{,}8324\pm 0{,}0064$ & $0{,}8516\pm 0{,}0045$ \\
+Rappel macro & $0{,}8240\pm 0{,}0082$ & $0{,}8641\pm 0{,}0027$ \\
+Précision macro & $0{,}8143\pm 0{,}0063$ & $0{,}8225\pm 0{,}0054$ \\
+F1 pondéré & $0{,}8306\pm 0{,}0066$ & $0{,}8531\pm 0{,}0042$ \\
+Kappa & $0{,}7290\pm 0{,}0104$ & $0{,}7638\pm 0{,}0065$ \\
+MCC & $0{,}7322\pm 0{,}0102$ & $0{,}7666\pm 0{,}0058$ \\
+Erreur ordinale moyenne & $0{,}1676\pm 0{,}0064$ & $0{,}1484\pm 0{,}0045$ \\
+Confusions entre extrêmes & $0{,}0000\pm 0{,}0000$ & $0{,}0000\pm 0{,}0000$ \\
+\midrule
+Précision, classe froide & $0{,}7451\pm 0{,}0111$ & $0{,}6782\pm 0{,}0174$ \\
+Rappel, classe froide & $0{,}7723\pm 0{,}0205$ & $0{,}8953\pm 0{,}0099$ \\
+F1, classe froide & $0{,}7584\pm 0{,}0133$ & $0{,}7716\pm 0{,}0091$ \\
+Précision, classe modérée & $0{,}8596\pm 0{,}0095$ & $0{,}8752\pm 0{,}0029$ \\
+Rappel, classe modérée & $0{,}7576\pm 0{,}0135$ & $0{,}7880\pm 0{,}0113$ \\
+F1, classe modérée & $0{,}8053\pm 0{,}0082$ & $0{,}8293\pm 0{,}0064$ \\
+Précision, classe chaude & $0{,}8384\pm 0{,}0111$ & $0{,}9139\pm 0{,}0021$ \\
+Rappel, classe chaude & $0{,}9420\pm 0{,}0044$ & $0{,}9090\pm 0{,}0027$ \\
+F1, classe chaude & $0{,}8871\pm 0{,}0057$ & $0{,}9115\pm 0{,}0008$ \\
+\midrule
+Ajustement et prévision (s) & $0{,}2297\pm 0{,}0407$ & $1{,}5369\pm 0{,}4773$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Coût du réajustement et du test complet}
+\begin{table}[H]\centering\small
+\caption{Durées sur processeur, calibration du SVM incluse. Les votes réutilisent les prédictions.}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Modèle} & \textbf{Lignes ajustées} & \textbf{Ajustement (s)} & \textbf{Prévision (s)} & \textbf{F1 macro}\\
+\midrule
+kNN & $66\,436$ & $0{,}15$ & $26{,}25$ & $0{,}844$\\
+SVM & $17\,695$ & $4{,}92$ & $77{,}03$ & $0{,}838$\\
+Random Forest & $66\,436$ & $10{,}93$ & $0{,}72$ & $0{,}882$\\
+AdaBoost & $66\,436$ & $17{,}63$ & $0{,}77$ & $0{,}866$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les effectifs incluent les duplications et excluent les lignes de calibration. Les mesures ont été obtenues avec Python 3.13.3 et scikit-learn 1.8.0. Les durées dépendent de la machine.
+\end{document}

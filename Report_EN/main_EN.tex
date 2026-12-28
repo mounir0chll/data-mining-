@@ -1,0 +1,519 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+
+\usepackage[top=2.0cm,bottom=2.0cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage[colorlinks=true,linkcolor=primary,urlcolor=accent,citecolor=primary,
+  pdftitle={Data Mining Project - Climate in Algeria (ERA5-Land)},pdfauthor={Yahia Azil, Mohamed Mounir Chemlal}]{hyperref}
+
+\definecolor{primary}{RGB}{0,70,127}
+\definecolor{accent}{HTML}{2E86C1}
+\definecolor{thesisgray}{RGB}{90,90,90}
+\titleformat{\section}[block]{\large\bfseries\color{primary}}{Step~\thesection\enspace---}{0.6em}{}[\vspace{-0.2em}\textcolor{primary}{\titlerule[0.8pt]}\vspace{0.2em}]
+\titleformat{\subsection}[block]{\normalsize\bfseries\color{primary!85!black}}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.9em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.6em}{0.25em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{thesisgray}\textit{Data Mining Project --- Climate in Algeria (ERA5-Land)}}
+\fancyhead[R]{\small\color{thesisgray}AZIL~Y. \& CHEMLAL~M.~M.}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setstretch{1.04}
+\captionsetup{font=small,labelfont=bf,skip=3pt,labelsep=endash}
+\setlist{leftmargin=1.4em,itemsep=1pt,topsep=2pt}
+\newcommand{\var}[1]{\texttt{#1}}
+\renewcommand{\arraystretch}{1.11}
+\setlength{\parskip}{2pt}
+\newcommand{\figopt}[2][0.9]{\includegraphics[width=#1\textwidth]{#2}}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1.5em}
+
+\newcommand{\degC}{\,^{\circ}\mathrm{C}}
+\begin{document}
+\hypersetup{pageanchor=false}
+% Title page
+\begin{titlepage}
+    \thispagestyle{empty}\centering
+    \noindent
+    \begin{minipage}[c]{0.18\textwidth}\centering
+        \IfFileExists{usthb.png}{\includegraphics[width=2.1cm]{usthb.png}}{\fbox{\rule{0pt}{1.5cm}\rule{1.5cm}{0pt}}}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.60\textwidth}\centering
+        {\small\textbf{People's Democratic Republic of Algeria}}\\[0.2cm]
+        {\small Ministry of Higher Education and Scientific Research}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.18\textwidth}\centering
+        \IfFileExists{usthb.png}{\includegraphics[width=2.1cm]{usthb.png}}{\fbox{\rule{0pt}{1.5cm}\rule{1.5cm}{0pt}}}
+    \end{minipage}
+    \vspace{1.4cm}
+
+    {\Large \textbf{\textcolor{primary}{University of Science and Technology Houari Boumediene}}}\\[0.3cm]
+    {\large Faculty of Computer Science}\\[0.2cm]
+    {\large Department of Artificial Intelligence and Information Systems}
+    \vspace{1.3cm}
+
+    {\large \textbf{Data Mining Project Report}}\\[0.2cm]
+    Computer Science\\
+    Intelligent Information Systems (M2 SII)
+    \vspace{1.6cm}
+
+    \textcolor{primary}{\rule{\linewidth}{1.0pt}}\\[0.5cm]
+    {\Large \textbf{\textcolor{primary}{Research topic}}}\\[0.4cm]
+    {\Large \textbf{Forecasting next month's 2\,m temperature class and tracking climate regions in Algeria (2015--2025)}}\\[0.3cm]
+    {\normalsize Monthly ERA5-Land data aggregated over $2\times2$ grid cells}\\[0.5cm]
+    \textcolor{primary}{\rule{\linewidth}{1.0pt}}
+    \vspace{1.8cm}
+
+    \noindent
+    \begin{minipage}[t]{0.46\textwidth}\begin{flushleft}
+        \textbf{Prepared by}\\[0.2cm]
+        Mohamed Mounir \textsc{Chemlal}\\
+        Yahia \textsc{Azil}
+    \end{flushleft}\end{minipage}\hfill
+    \begin{minipage}[t]{0.46\textwidth}\begin{flushright}
+        \textbf{Academic year}\\[0.2cm]
+        2026--2027\\[0.3cm]
+        \textbf{Course}\\
+        Data Mining Practical Project
+    \end{flushright}\end{minipage}
+    \vfill
+    \textbf{M2 SII --- USTHB}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\raggedbottom
+
+% Abstract and data
+\section*{Abstract}
+Across $130\,128$ forecasts for 2024 and 2025, random forest ranked first among the six classifiers with a macro F1 of $0.882$. It outperformed persistence ($0.706$), but the historical mean for the same location and calendar month performed better still ($0.929$).
+
+From 2015 to 2025, K-Means with principal component analysis (PCA) assigned $432$ more blocks to the cooler cluster. All warmed, by $0.73\degC$ on average. We explain this result by comparing annually refitted centroids with fixed 2015 centroids.
+
+\section*{Introduction and data}
+Can this month's measurements predict next month's temperature class? We combine monthly ERA5-Land data \cite{munoz2021,cds} with Algeria's boundary from Simplemaps \cite{simplemaps} to test this question and compare the coast with the Sahara.
+
+The twelve variables cover $132$ consecutive months from January 2015 to December 2025 on a $183\times208$ grid with a spacing of $0.1^\circ$.
+
+\section{Data analysis and preprocessing}
+\subsection{National boundary and spatial aggregation}
+Of $21\,257$ grid points in Algeria, the same $12$ on the northern coast lacked data every month, leaving $1\,584$ missing values per variable. We excluded them before averaging each $2\times2$ block. Filling these gaps with zeros would have biased coastal temperatures downward.
+
+We retained $5\,199$ full blocks and $223$ boundary blocks with one to three valid points, giving \textbf{$5\,422$ blocks} at $0.2^\circ$ spacing. For national means and area shares, each block's weight was the sum of the cosines of the latitudes of its valid points.
+
+\subsection{A break in accumulated variables from September 2022 to February 2024}
+During the 18 months in orange, the median ratio of net thermal radiation to its seasonal reference fell to $48.4\%$ from nearly $100\%$ before and after. Temperature showed no such break (Figure~\ref{fig:ecmwf}).
+
+\begin{figure}[H]\centering
+\figopt[0.71]{figures/01_accumulations.png}
+\caption{Radiation (\var{str}) and temperature (\var{t2m}) relative to the 2015--2020 monthly medians.}\label{fig:ecmwf}
+\end{figure}
+ 
+The issue reported by ECMWF \cite{ecmwf} affected all four energy fluxes, runoff, evaporation and precipitation. Without a corrected 00:00~UTC extract, we used the \textbf{2015--2020 median for the same block and calendar month}. This kept consecutive months together but reduced variability. We flagged all $683\,172$ imputed values and retained the observed temperatures.
+
+\clearpage
+
+\subsection{Variability and choice of transformations}
+We converted temperatures to degrees Celsius, surface pressure to hPa and water depths to mm/day. Dividing daily energy accumulations by $86\,400$ gives mean fluxes in W/m$^2$.
+
+Over 2015--2020, surface pressure varied little relative to its mean ($952\pm34$~hPa). Runoff appeared to vary little for a different reason. In $98.1\%$ of cases, the distance from its median was at most $1\%$ of its full range. A few large values stretched the scale, producing a skewness of $36.5$.
+
+Tukey's rule flagged $15.8\%$ of runoff values, $14.5\%$ of precipitation values and $16.2\%$ of evaporation values as potential outliers. In arid regions, even a single rain event can exceed these limits. We kept these physically plausible values and applied $\log(1+x)$ to precipitation and runoff to reduce their influence on distances while preserving zeros.
+
+\subsection{How much correlation remains after removing the seasonal cycle?}
+Over 2015--2020, the north ($\geq 33^\circ$N) averaged $17.6\degC$, compared with $25.9\degC$ in the south ($<26^\circ$N), and received fifteen times as much precipitation. The skewed rainfall distribution led us to use Spearman's rank correlation. Rainfall and runoff were closely related ($\rho=0.98$), as were evaporation and latent heat flux ($\rho\simeq1$). The latter pair may give the same process excessive weight in kNN distances.
+
+Pearson's correlation between net thermal radiation and temperature in the same month was about $-0.87$ in northern and central Algeria and $-0.76$ in the south. For \textbf{next month's temperature}, the national correlation fell from $-0.846$ to $-0.070$ after removing each block's seasonal cycle. For solar radiation, it fell from $+0.817$ to $+0.043$. This drop prompted us to compare the classifiers with a baseline that captures local seasonality.
+
+\subsection{Predicting next month's temperature class}
+For month $t$, we used 2~m dewpoint temperature, surface latent and sensible heat fluxes, net surface solar and thermal radiation, runoff, total evaporation, the $u$ and $v$ components of 10~m wind, surface pressure, total precipitation, month and year. We paired these \textbf{thirteen inputs} with the same block's 2~m temperature in $t+1$. November 2025 supplied the last inputs we could evaluate.
+
+We split the data by target date before computing the thresholds (Table~\ref{tab:split}). The training range of $0.844$ to $41.060\degC$ yielded three equal intervals about $13.405\degC$ wide. We fixed the thresholds at $14.250$ and $27.655\degC$ (rounded). Values on a threshold enter the higher class. Future values outside the training range enter the corresponding outer class.
+
+\begin{table}[H]\centering\small
+\caption{Chronological split of $710\,282$ input and target pairs.}\label{tab:split}
+\begin{tabular}{lrrccc}
+\toprule
+\textbf{Period} & \textbf{Target months} & \textbf{Rows} & \textbf{Cold} & \textbf{Moderate} & \textbf{Hot}\\
+\midrule
+Training (02/2015--12/2020) & 71 & 384\,962 & 17.9\% & 42.7\% & 39.4\% \\
+Validation (2021--2022) & 24 & 130\,128 & 15.3\% & 45.2\% & 39.5\% \\
+Added for refitting (2023) & 12 & 65\,064 & 17.6\% & 43.4\% & 39.0\% \\
+Test (2024--2025) & 24 & 130\,128 & 16.3\% & 42.9\% & 40.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Constructing annual profiles}
+For each of the $59\,642$ block-year pairs, we retained twelve monthly temperatures and twelve monthly values of net thermal radiation. For each series, we added the annual mean, its departure from the local 2015--2020 mean and the linear trend over all eleven years, expressed per decade. These \textbf{30 features} capture seasonal cycles, local departures and longer-term change. Each block shares one slope per variable across its eleven profiles. We used these slopes only for retrospective clustering.
+
+\clearpage
+
+% Forecasting
+\section{Supervised machine learning}
+\subsection{Comparison protocol}
+Cold cases accounted for only $17.9\%$ of the training set. Overall accuracy could therefore conceal poor performance on this class. We selected settings by \textbf{validation macro F1} and examined precision and recall for each class.
+
+Hard and soft voting gave equal weight to kNN, an SVM with a Gaussian kernel and random forest \cite{breiman2001}. Hard voting predicted the moderate class in a three-way tie. Soft voting averaged the class probabilities. For the SVM, we held out the final twelve months of each training sample for sigmoid calibration before standardization or duplication. We also evaluated AdaBoost \cite{freund1997} separately.
+
+\textbf{Repeated experiments.} We drew five samples of $5\,680$ rows stratified by date and class, averaging $80$ blocks per month. Each trial used the same $3\,600$ validation observations. To keep measurement units from dominating distances, we estimated means and standard deviations on the fitting rows alone, before duplication. We used seeds $42$, $107$, $233$, $419$ and $631$.
+
+\textbf{Final comparison.} We then sampled $600$ blocks per month without replacement. To limit computing time, the SVM used a stratified subset of about $180$ blocks per month. We compared all six classifiers on $14\,400$ validation observations and refitted them through December 2023. The test covered every block over the following 24 months. We kept the models fixed and supplied the previous month's measurements at each forecast date.
+
+\subsection{Should we rebalance the classes?}
+With model parameters held fixed, we randomly removed $20\%$ of moderate cases, duplicated $20\%$ of cold cases, or combined the two operations. The hot class was unchanged. The $20\%$ applies to each targeted class. In the first sample, the $204$ duplicates increased the total by only $3.6\%$.
+
+\begin{table}[H]\centering\small
+\caption{First-sample counts excluding the SVM. Scores are averages over six models and five samples.}\label{tab:reb}
+\begin{tabular}{lrrcccc}
+\toprule
+\textbf{Strategy} & \textbf{Removed} & \textbf{Added} & \textbf{\shortstack{Cold\\share}} & \textbf{Macro F1} & \textbf{\shortstack{Cold\\recall}} & \textbf{\shortstack{Cold\\precision}}\\
+\midrule
+Baseline & 0 & 0 & 18.0\% & 0.8228 & 86.92\% & 69.05\% \\
+Undersampling & 485 & 0 & 19.6\% & 0.8215 & 89.25\% & 67.90\% \\
+Oversampling cold cases & 0 & 204 & 20.8\% & 0.8224 & 89.10\% & 67.67\% \\
+Combined & 485 & 204 & 22.7\% & 0.8178 & 90.73\% & 66.35\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\figopt[0.9]{figures/02_resampling.png}
+\caption{Changes from the original class distribution. Recall and precision refer to the cold class.}\label{fig:reeq}
+\end{figure}
+
+For kNN, combining the two operations raised cold recall by $10.24$ percentage points but reduced precision by $7.51$ points. We chose \textbf{random oversampling of cold cases by 20\%}. Of the three adjustments, this preserved mean macro F1 best. Compared with the baseline, cold recall rose by $2.18$ points and precision fell by $1.38$ points. We accepted the small drop in F1 to detect more cold cases.
+
+\clearpage
+
+\subsection{Bayesian optimization of kNN and SVM}\label{sec:bo}
+For each sample, we evaluated three initial configurations, followed by five proposed sequentially by a Gaussian process with a Matérn kernel. Each step maximized expected improvement, which accounts for both predicted gain and uncertainty \cite{snoek2012}. We varied the number of neighbors and their weights for kNN, and $C$ and $\gamma$ for the SVM. We represented $k$, $C$ and $\gamma$ on logarithmic scales.
+
+\begin{figure}[H]\centering
+\figopt[0.9]{figures/03_bayesian_search.png}
+\caption{Best macro F1 to date for each sample. Guided search starts after trial three.}\label{fig:bo}
+\end{figure}
+
+From the third to the eighth trial, the mean best score rose from $0.7642$ to $0.8380$ for the SVM and from $0.8143$ to $0.8171$ for kNN (Figure~\ref{fig:bo}). The SVM gain depended on the starting configurations and the chosen combination of $C$ and $\gamma$.
+
+To reduce the chance of selecting a setting that happened to suit one sample, we evaluated each sample's winning configuration on all five samples, reusing existing scores where available.
+
+\begin{table}[H]\centering\small
+\caption{Finalists on the 2021--2022 validation subset. Mean $\pm$ SD over five samples.}\label{tab:bo}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Model} & \textbf{Setting} & \textbf{Macro F1} & \textbf{Accuracy}\\
+\midrule
+kNN & $k=13$, uniform weights & 0.8139$\pm$0.0092 & 0.8308$\pm$0.0079 \\
+kNN & $k=19$, uniform weights & 0.8149$\pm$0.0063 & 0.8312$\pm$0.0050 \\
+kNN & $k=19$, weights $1/d$ & 0.8156$\pm$0.0075 & 0.8318$\pm$0.0056 \\
+kNN & $\mathbf{k=25}$, weights $1/d$ & \bfseries 0.8169$\pm$0.0070 & \bfseries 0.8324$\pm$0.0064 \\
+kNN & $k=45$, weights $1/d$ & 0.8150$\pm$0.0063 & 0.8277$\pm$0.0058 \\
+\midrule
+SVM & $C=0.25$, $\gamma=0.005$ & 0.8288$\pm$0.0033 & 0.8444$\pm$0.0035 \\
+SVM & $\mathbf{C=0.25}$, $\boldsymbol{\gamma=0.01}$ & \bfseries 0.8374$\pm$0.0051 & \bfseries 0.8516$\pm$0.0045 \\
+SVM & $C=0.25$, $\gamma=0.025$ & 0.8356$\pm$0.0092 & 0.8476$\pm$0.0084 \\
+SVM & $C=0.25$, $\gamma=0.05$ & 0.8264$\pm$0.0119 & 0.8384$\pm$0.0117 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Including confirmation runs, kNN required $58$ evaluations out of $150$ for an exhaustive grid search, and the SVM required $44$ out of $280$. Appendix~\ref{app:detail} reports the standard deviations. For kNN, the F1 gap between 19 and 25 distance-weighted neighbors ($0.0013$) was small compared with variation across samples. We retained 25 neighbors without assuming that this setting would consistently win.
+
+\subsection{Model selection before testing}
+On the $14\,400$ validation observations, the class-weighted random forest with $120$ trees and at least three observations per leaf led the six classifiers ($0.8742$). Its unweighted variant scored $0.8734$. Class weights reflected frequencies after duplication. Adding sine and cosine terms for month and wind speed yielded $0.8726$, so we kept the original thirteen inputs. The best of three AdaBoost settings used $70$ trees of depth 3 and a learning rate of $0.5$.
+
+\clearpage
+
+\subsection{Test results for 2024 and 2025}
+We compared the models with three baselines. The first always predicts the majority class. The second carries the current month's class forward. Local climatology classifies the historical mean temperature for the same block and calendar month. Its historical record ends in 2020 for validation and \textbf{in 2023 for testing}.
+
+\begin{table}[H]\centering\small
+\caption{Results for $130\,128$ forecasts per model. Precision and recall are macro averages.}\label{tab:test}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro F1} & \textbf{Precision} & \textbf{Recall} & \textbf{Kappa}\\
+\midrule
+Local climatology (baseline) & 93.63\% & 0.929 & 0.922 & 0.938 & 0.898 \\
+\midrule
+\textbf{Random Forest} & 88.88\% & \textbf{0.882} & 0.884 & 0.882 & 0.821 \\
+Hard voting & 87.94\% & 0.871 & 0.881 & 0.864 & 0.805 \\
+Soft voting & 87.89\% & 0.870 & 0.879 & 0.864 & 0.804 \\
+AdaBoost & 87.67\% & 0.866 & 0.871 & 0.861 & 0.801 \\
+kNN & 85.31\% & 0.844 & 0.845 & 0.844 & 0.764 \\
+SVM & 85.01\% & 0.838 & 0.865 & 0.821 & 0.756 \\
+\midrule
+Persistence & 72.24\% & 0.706 & 0.707 & 0.704 & 0.554 \\
+Majority class & 42.93\% & 0.200 & 0.143 & 0.333 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Random forest beat persistence by $16.64$ percentage points in accuracy. It corrected $1\,880$ errors made by local climatology, but missed $8\,068$ cases that climatology got right. Overall, \textbf{local climatology made $6\,188$ more correct forecasts} for the same blocks and months.
+
+We resampled consecutive three-month periods $1\,000$ times. The central $95\%$ of macro F1 differences (forest minus climatology) ranged from $-0.074$ to $-0.029$, favoring climatology.
+
+\begin{table}[H]\centering\small
+\caption{Test precision and recall by class, in percent (P / R).}\label{tab:class}
+\setlength{\tabcolsep}{4.7pt}\begin{tabular}{lccccccc}
+\toprule
+\textbf{Class} & \textbf{Forest} & \textbf{Hard vote} & \textbf{Soft vote} & \textbf{AdaBoost} & \textbf{kNN} & \textbf{SVM} & \textbf{Climatology}\\
+\midrule
+Cold & 84 / 86 & 87 / 81 & 86 / 80 & 84 / 80 & 81 / 80 & 88 / 71 & 86 / 94 \\
+Moderate & 84 / 91 & 83 / 91 & 83 / 90 & 84 / 87 & 83 / 82 & 78 / 91 & 93 / 93 \\
+Hot & 96 / 88 & 95 / 88 & 94 / 88 & 92 / 91 & 89 / 90 & 94 / 84 & 98 / 95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\figopt[0.74]{figures/04_confusion_matrices.png}
+\caption{Observed classes by row and predicted classes by column. Percentages are calculated by row.}\label{fig:conf}
+\end{figure}
+
+Hard voting detected $80.6\%$ of cold cases, compared with $85.7\%$ for random forest. Both voting schemes gave equal weight to all three members, including the SVM ($71.1\%$). The SVM used fewer observations and relied on 2023 for final calibration, when all seven accumulated variables were imputed.
+
+\clearpage
+
+\subsection{Where did the random forest go wrong?}
+All six classifiers confused only adjacent classes. Of the forest's $14\,472$ errors, $7\,123$ occurred within one degree of a threshold. This range accounted for \textbf{$49.2\%$ of errors} but only $14.0\%$ of observations. Its error rate was $39.1\%$, compared with $6.6\%$ elsewhere. We used observed temperatures for this diagnostic after producing the forecasts.
+
+The forest beat climatology in three of 24 months. In October 2024, its most difficult month, it achieved $63.6\%$ accuracy against $86.1\%$ for climatology. Over the full test period, the forest's error rate was $12.1\%$ in the south and $9.8\%$ in the north.
+
+\begin{figure}[H]\centering
+\figopt[0.84]{figures/05_december_2025.png}
+\caption{December 2025. Random forest underestimated the area in the cold class.}\label{fig:dec}
+\end{figure}
+
+From November to December 2025, accuracy fell from $97.82\%$ to $72.93\%$. Of $1\,468$ December errors, $1\,463$ were cold blocks predicted as moderate. They formed a band with a mean temperature of $12.88\degC$, about $1.37\degC$ below the first threshold.
+
+\subsection{Feature importance and computational cost}
+On $5\,000$ test cases, shuffling the month reduced macro F1 by $0.182$ on average over three runs. Thermal radiation ($0.135$), solar radiation ($0.097$) and pressure ($0.040$) followed. Year had little effect. Correlated features can substitute for one another, which limits how we interpret this ranking.
+
+kNN took $0.15$~s to fit and $26.25$~s to predict the test set. Random forest took $10.93$~s to fit and $0.72$~s to make the same predictions. Faster prediction matters when producing maps repeatedly (Appendix~\ref{app:detail}).
+
+
+% Annual climate profiles
+\section{Unsupervised learning and climate regions}
+\subsection{Tuning the four methods on 2015 and 2025}
+To preserve shifts between years, we standardized the 30 features using the two pilot years together. Six principal components fitted on these years retained $95.95\%$ of the variance. We ran each method with and without PCA, then evaluated all partitions in the \textbf{same 30 standardized dimensions} so that distances remained comparable.
+
+For each year and representation, we tested 5 K-Means settings, 18 DBSCAN settings, 10 AGNES settings and 10 autoencoder--K-Means settings, totaling \textbf{172 trials}. We prioritized settings that produced valid partitions in both years. To rank them, we estimated silhouette on the same $1\,400$ blocks and subtracted the noise fraction, plus $0.20$ if the second-largest cluster contained less than $3\%$ of the blocks. This discouraged solutions that isolated only a few sites.
+
+K-Means and AGNES both selected two clusters, with average linkage for AGNES. The autoencoder $(16,d,16)$ used $d=2$ without PCA and $d=3$ with PCA, followed by K-Means with two clusters. DBSCAN used a minimum of 60 observations and a radius at the 85th percentile of distances to the 60th neighbor. It produced between one and three clusters.
+\clearpage
+\subsection{Comparing the 88 annual partitions}
+We refitted all eight configurations on $5\,422$ blocks in each of the eleven years. In 2015 and 2025, we also refitted each configuration on two samples of $85\%$ of the blocks. We compared each result with the full partition restricted to the same blocks. Stability in Table~\ref{tab:clust} is the mean of these four adjusted Rand indices (ARI) \cite{hubert1985}.
+
+\begin{table}[H]\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Separation scores exclude noise points and years with only one cluster. Coverage spans all eleven years. Stability uses 2015 and 2025.}\label{tab:clust}
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Method} & \textbf{PCA} & \textbf{Valid years} & \textbf{Coverage} & \textbf{Silh.} & \textbf{DB} & \textbf{CH} & \textbf{Dunn} & \textbf{Stability}\\
+\midrule
+K-Means & No & 11/11 & 100.0\% & 0.509 & 0.793 & 5\,903 & 0.011 & 0.977 \\
+\textbf{K-Means} & \textbf{Yes} & 11/11 & 100.0\% & 0.513 & 0.786 & 5\,901 & 0.011 & \textbf{0.992} \\
+AGNES & No & 11/11 & 100.0\% & 0.559 & 0.639 & 5\,181 & 0.033 & 0.855 \\
+AGNES & Yes & 11/11 & 100.0\% & 0.560 & 0.637 & 5\,281 & 0.034 & 0.678 \\
+DBSCAN & No & 9/11 & 94.7\% & 0.553 & 0.493 & 1\,422 & 0.054 & 0.966 \\
+DBSCAN & Yes & 7/11 & 95.9\% & 0.555 & 0.520 & 2\,769 & 0.032 & 0.767 \\
+AE + K-Means & No & 11/11 & 100.0\% & 0.343 & 1.079 & 3\,867 & 0.008 & 0.541 \\
+AE + K-Means & Yes & 11/11 & 100.0\% & 0.421 & 1.671 & 3\,765 & 0.015 & 0.582 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why choose K-Means with PCA?}
+We required complete coverage in both 2015 and 2025 and the same number of clusters in both years, with at least two. We then prioritized stability under resampling, using silhouette to break ties. Favoring maps that changed little between years would have biased the analysis towards finding no change.
+
+\begin{figure}[H]\centering
+\figopt[0.77]{figures/06_partitions_2025.png}
+\caption{The eight partitions for 2025. Colors rank clusters by their mean temperature within each map. Gray marks blocks that DBSCAN labeled as noise.}\label{fig:huit}
+\end{figure}
+
+\textbf{DBSCAN} without PCA achieved the best Davies--Bouldin (DB) and Dunn scores ($0.493$ and $0.054$). These scores exclude the $5.3\%$ of blocks labeled as noise on average. DBSCAN also found only one cluster in 2022 and 2024 without PCA, and in 2019 and 2021 with PCA.
+
+\textbf{AGNES} with PCA had the highest silhouette ($0.560$), but PCA reduced its stability from $0.855$ to $0.678$. The autoencoder with PCA reached a silhouette of $0.570$ in the two pilot years and $0.421$ across all eleven years. Its boundary depended strongly on the input representation (Figure~\ref{fig:huit}).
+
+\textbf{K-Means with PCA} covered every block and had the highest stability ($0.992$ versus $0.977$ without PCA). The Calinski--Harabasz index (CH), which favors compact clusters, barely distinguished the two variants ($5\,901$ and $5\,903$). Their low Dunn score ($0.011$) warrants caution near the boundary, where similar profiles can fall in different clusters.
+
+
+\clearpage
+
+\subsection{Tracking the same clusters from 2015 to 2025}
+A third centroid revealed an intermediate band, but the full-grid silhouette fell from $0.531$ to $0.358$ in 2015 and from $0.473$ to $0.372$ in 2025. We therefore kept two clusters for annual tracking.
+
+In 2015, we labeled the cooler cluster G1 and the warmer cluster G2. For each subsequent year, we matched the centroids to those of 2015 using the Hungarian algorithm in the 30 standardized dimensions. This prevents a swap in cluster labels from appearing as a transition. We used latitude only to describe the clusters after fitting.
+
+\begin{table}[H]\centering\small
+\caption{K-Means profiles with PCA. Means are weighted by block area.}\label{tab:prof}
+\setlength{\tabcolsep}{4.2pt}\begin{tabular}{llrrccc}
+\toprule
+\textbf{Year} & \textbf{Cluster} & \textbf{Blocks} & \textbf{Area} & \textbf{T (°C)} & \textbf{Net thermal flux (W/m$^2$)} & \textbf{Latitude (°N)}\\
+\midrule
+2015 & G1 (cooler) & 980 & 16.63\% & 17.41 & $-$92.7 & 34.5 \\
+2015 & G2 (warmer) & 4\,442 & 83.37\% & 24.38 & $-$121.8 & 26.7 \\
+\midrule
+2025 & G1 (cooler) & 1\,412 & 24.42\% & 19.60 & $-$98.6 & 33.7 \\
+2025 & G2 (warmer) & 4\,010 & 75.58\% & 25.62 & $-$122.7 & 26.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering
+\figopt[0.90]{figures/07_annual_maps.png}
+\caption{Clusters refitted each year. The percentage shows G2's share of the area. An asterisk marks years with at least one month of imputed radiation.}\label{fig:atlas}
+\end{figure}
+
+The boundary shifted most in the transition zone between northern Algeria and the Sahara. G2 covered its largest area in 2018 ($85.9\%$) and its smallest in 2025 ($75.6\%$). As recently as 2024, it still covered $84.3\%$. The decline between 2015 and 2025 was therefore far from steady.
+
+Between the two endpoints, the mean temperature of G1 rose from $17.41$ to $19.60\degC$. The cluster also gained $432$ blocks. Its mean reflects both warming in the original blocks and the inclusion of new blocks farther south. To separate these effects, we compare temperatures at the same locations.
+
+\clearpage
+
+\subsection{Can the cooler region expand as temperatures rise?}
+With the 2015 centroids fixed, we assigned each annual profile to its nearest centroid in the six-dimensional PCA space. G2's share of the territory rose from $83.37\%$ to $85.83\%$, an increase of about $2.5$ percentage points. With annually refitted centroids, it fell by $7.79$ points. \textbf{The direction of change depends on the reference used.}
+
+\begin{figure}[H]\centering
+\figopt[0.95]{figures/08_area_changes.png}
+\caption{Left, the area assigned to G2 under each choice of centroids. Right, the area that changed clusters since the previous year with annually refitted centroids.}\label{fig:surfaces}
+\end{figure}
+
+With annually refitted centroids, the largest shift occurred between 2024 and 2025, when $8.7\%$ of the territory switched clusters. Another large shift occurred between 2017 and 2018 ($8.0\%$). Comparing only the first and last years would miss these changes.
+
+\begin{table}[H]\centering\small
+\caption{Transitions from 2015 to 2025 with refitted centroids. We computed changes in temperature and slopes at fixed locations, then weighted them by area.}\label{tab:trans}
+\begin{tabular}{lrrcc}
+\toprule
+\textbf{Transition} & \textbf{Blocks} & \textbf{Area} & \textbf{$\Delta T$ (°C)} & \textbf{Slope (°C/decade)}\\
+\midrule
+G1 $\to$ G1 & 980 & 16.63\% & $+$1.00 & $+$1.54 \\
+G1 $\to$ G2 & 0 & 0.00\% & -- & -- \\
+G2 $\to$ G1 & 432 & 7.79\% & $+$0.73 & $+$1.16 \\
+G2 $\to$ G2 & 4\,010 & 75.58\% & $+$0.94 & $+$0.95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{All $432$ blocks that moved from G2 to G1 were warmer in 2025 than in 2015.} Their mean temperature rose by $0.73\degC$, compared with $0.94\degC$ for blocks that remained in G2. Despite warming, these locations fell on the cooler side of the new boundary. No block moved in the opposite direction between the two dates.
+
+The national area-weighted mean rose from $23.22\degC$ in 2015 to $24.15\degC$ in 2025, peaking at $24.70\degC$ in 2024. The difference between the endpoints was $+0.93\degC$. A line fitted to all eleven annual means gave a slope of $+1.06\degC$ per decade. Leaving out one year at a time yielded slopes ranging from $+0.88$ to $+1.30\degC$ per decade.
+
+\subsection{Sensitivity to feature selection}
+After removing the six derived features, the mean ARI relative to the original maps was $0.788$ across the eight years with complete radiation data and $0.700$ across the three affected years. Using only the twelve temperatures reduced these scores to $0.697$ and $0.619$. Radiation therefore influenced the clusters even outside the affected period. This comparison cannot isolate the effect of imputing the accumulated variables.
+
+\clearpage
+
+\section*{Conclusions and limitations}
+
+\textbf{For next-month forecasting}, random forest offered the best combination of accuracy and prediction speed among the six classifiers. With thirteen inputs it achieved a macro F1 of $0.882$ and predicted the entire test set in under a second after fitting. Seasonal transitions were particularly difficult. In December 2025, for example, the model substantially underestimated the extent of the cold area.
+
+When historical data for each block were available, local climatology performed best overall ($0.929$). It detected $94.2\%$ of cold cases, compared with $85.7\%$ for random forest. A useful follow-up would be to predict departures from the local mean using current weather measurements, recalculating the mean at each forecast date from past data alone.
+
+\textbf{For tracking climate regions}, we selected K-Means on six principal components for its stability and complete coverage of all $5\,422$ blocks. A location can move into the cooler cluster even as its temperature rises. Comparing temperatures at fixed locations and repeating the analysis with fixed centroids helped us interpret the moving boundary.
+
+\subsection*{Scope of the findings}
+\begin{enumerate}
+\item \textbf{Imputed data.} Forecasts for January through March 2024 used imputed accumulations from the previous month. The forest's error rate was $14.7\%$ for those three months and $10.6\%$ for the rest. The periods also differ in season. Repeating the analysis with corrected data would help isolate the effect of imputation.
+\item \textbf{Time-based validation.} We excluded the 2024 and 2025 targets from classifier fitting and tuning. An earlier version of the project had already examined this period. Testing on a new period would provide an independent check.
+\item \textbf{Spatial sampling.} The five draws measure sensitivity to the choice of blocks. Neighboring blocks are correlated, and the test covers previously observed locations. These scores do not establish how well the models would perform at new sites.
+\item \textbf{Length of the record.} We used 2015 and 2025 to tune clustering and the full record to estimate slopes. The maps describe eleven years retrospectively. This period is too short to attribute the changes to a specific cause or extrapolate them to future decades.
+\end{enumerate}
+
+\begin{thebibliography}{99}\small\hypersetup{urlcolor=primary}
+\bibitem{munoz2021} Muñoz-Sabater, J.\ et al. (2021). \href{https://doi.org/10.5194/essd-13-4349-2021}{ERA5-Land: a state-of-the-art global reanalysis dataset for land applications}. \textit{Earth System Science Data}, 13(9), 4349--4383.
+\bibitem{cds} Copernicus Climate Change Service. \href{https://doi.org/10.24381/cds.68d2bb30}{\emph{ERA5-Land monthly averaged data from 1950 to present}}. Climate Data Store. DOI 10.24381/cds.68d2bb30.
+\bibitem{simplemaps} Simplemaps. \href{https://simplemaps.com/gis/country/dz}{\emph{Free Algeria GIS Map Files}}. National boundary of Algeria.
+\bibitem{ecmwf} ECMWF, Copernicus Climate Change Service (2024). \href{https://forum.ecmwf.int/t/issue-affecting-era5-land-monthly-averaged-reanalysis-for-the-period-september-2022-to-february-2024/2370}{\emph{Issue affecting ERA5-Land monthly averaged reanalysis for the period September 2022 to February 2024}}. C3S announcement, 2 April.
+\bibitem{freund1997} Freund, Y., Schapire, R.\,E. (1997). \href{https://doi.org/10.1006/jcss.1997.1504}{A decision-theoretic generalization of on-line learning and an application to boosting}. \textit{Journal of Computer and System Sciences}, 55(1), 119--139.
+\bibitem{breiman2001} Breiman, L. (2001). \href{https://doi.org/10.1023/A:1010933404324}{Random forests}. \textit{Machine Learning}, 45(1), 5--32.
+\bibitem{snoek2012} Snoek, J., Larochelle, H., Adams, R.\,P. (2012). \href{https://proceedings.neurips.cc/paper_files/paper/2012/hash/05311655a15b75fab86956663e1819cd-Abstract.html}{Practical Bayesian optimization of machine learning algorithms}. \textit{Advances in Neural Information Processing Systems}, 25, 2951--2959.
+\bibitem{hubert1985} Hubert, L., Arabie, P. (1985). \href{https://doi.org/10.1007/BF01908075}{Comparing partitions}. \textit{Journal of Classification}, 2(1), 193--218.
+\end{thebibliography}
+
+\clearpage
+
+\appendix
+\renewcommand{\arraystretch}{1.0}
+\setlength{\intextsep}{5pt}
+\titleformat{\section}[block]{\large\bfseries\color{primary}}{Appendix~\thesection\enspace---}{0.6em}{}[\vspace{-0.2em}\textcolor{primary}{\titlerule[0.8pt]}\vspace{0.2em}]
+\section{Supplementary results for supervised learning}\label{app:detail}
+\subsection{Resampling with fixed model parameters}
+All four strategies used the same five samples and the same $3\,600$ validation observations. For the first draw, the SVM reserved $960$ rows for calibration. This left $402$ moderate cases to remove and $172$ cold cases to duplicate, compared with $485$ and $204$ for the other base models.
+
+\begin{table}[H]\centering\small
+\caption{Macro F1 across five samples. Voting reuses predictions from the three base models.}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Baseline} & \textbf{Undersampling} & \textbf{Oversampling} & \textbf{Combined}\\
+\midrule
+Random Forest & $0.8624\pm 0.0035$ & $0.8614\pm 0.0016$ & $0.8643\pm 0.0029$ & $0.8623\pm 0.0030$ \\
+Hard voting & $0.8538\pm 0.0097$ & $0.8508\pm 0.0051$ & $0.8544\pm 0.0095$ & $0.8481\pm 0.0076$ \\
+Soft voting & $0.8551\pm 0.0061$ & $0.8488\pm 0.0075$ & $0.8531\pm 0.0079$ & $0.8447\pm 0.0089$ \\
+AdaBoost & $0.8545\pm 0.0038$ & $0.8567\pm 0.0061$ & $0.8503\pm 0.0077$ & $0.8503\pm 0.0039$ \\
+kNN & $0.8119\pm 0.0066$ & $0.8076\pm 0.0039$ & $0.8132\pm 0.0043$ & $0.8012\pm 0.0043$ \\
+SVM & $0.6988\pm 0.0235$ & $0.7034\pm 0.0225$ & $0.6992\pm 0.0329$ & $0.7003\pm 0.0279$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Confirmation of the two selected configurations}
+\begin{table}[H]\centering\small
+\caption{Validation means $\pm$ standard deviations across five samples with the same settings.}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{kNN} ($k=25$, weights $1/d$) & \textbf{SVM} ($C=0.25$, $\gamma=0.01$)\\
+\midrule
+Macro F1 & $0.8169\pm 0.0070$ & $0.8374\pm 0.0051$ \\
+Accuracy & $0.8324\pm 0.0064$ & $0.8516\pm 0.0045$ \\
+Macro recall & $0.8240\pm 0.0082$ & $0.8641\pm 0.0027$ \\
+Macro precision & $0.8143\pm 0.0063$ & $0.8225\pm 0.0054$ \\
+Weighted F1 & $0.8306\pm 0.0066$ & $0.8531\pm 0.0042$ \\
+Kappa & $0.7290\pm 0.0104$ & $0.7638\pm 0.0065$ \\
+MCC & $0.7322\pm 0.0102$ & $0.7666\pm 0.0058$ \\
+Mean absolute class error & $0.1676\pm 0.0064$ & $0.1484\pm 0.0045$ \\
+Cold--hot misclassification rate & $0.0000\pm 0.0000$ & $0.0000\pm 0.0000$ \\
+\midrule
+Cold precision & $0.7451\pm 0.0111$ & $0.6782\pm 0.0174$ \\
+Cold recall & $0.7723\pm 0.0205$ & $0.8953\pm 0.0099$ \\
+Cold F1 & $0.7584\pm 0.0133$ & $0.7716\pm 0.0091$ \\
+Moderate precision & $0.8596\pm 0.0095$ & $0.8752\pm 0.0029$ \\
+Moderate recall & $0.7576\pm 0.0135$ & $0.7880\pm 0.0113$ \\
+Moderate F1 & $0.8053\pm 0.0082$ & $0.8293\pm 0.0064$ \\
+Hot precision & $0.8384\pm 0.0111$ & $0.9139\pm 0.0021$ \\
+Hot recall & $0.9420\pm 0.0044$ & $0.9090\pm 0.0027$ \\
+Hot F1 & $0.8871\pm 0.0057$ & $0.9115\pm 0.0008$ \\
+\midrule
+Fitting and prediction (s) & $0.2297\pm 0.0407$ & $1.5369\pm 0.4773$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cost of refitting and predicting the full test set}
+\begin{table}[H]\centering\small
+\caption{CPU timings include SVM calibration. Both voting methods reuse existing predictions.}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Model} & \textbf{Training rows} & \textbf{Fit (s)} & \textbf{Prediction (s)} & \textbf{Macro F1}\\
+\midrule
+kNN & $66\,436$ & $0.15$ & $26.25$ & $0.844$\\
+SVM & $17\,695$ & $4.92$ & $77.03$ & $0.838$\\
+Random Forest & $66\,436$ & $10.93$ & $0.72$ & $0.882$\\
+AdaBoost & $66\,436$ & $17.63$ & $0.77$ & $0.866$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Counts include duplicates and exclude calibration rows. Measurements used Python 3.13.3 and scikit-learn 1.8.0. Timings depend on the hardware.
+\end{document}

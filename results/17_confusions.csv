@@ -1,0 +1,19 @@
+﻿Méthode,Classe réelle,Froide,Modérée,Chaude
+KNN,Froide,17043,4158,0
+KNN,Modérée,3935,46039,5890
+KNN,Chaude,0,5134,47929
+SVM,Froide,15069,6132,0
+SVM,Modérée,2091,50882,2891
+SVM,Chaude,0,8392,44671
+Forêt,Froide,17983,3218,0
+Forêt,Modérée,3253,50877,1734
+Forêt,Chaude,0,6594,46469
+AdaBoost,Froide,16902,4299,0
+AdaBoost,Modérée,3107,48777,3980
+AdaBoost,Chaude,0,4665,48398
+Vote dur,Froide,17004,4197,0
+Vote dur,Modérée,2598,50845,2421
+Vote dur,Chaude,0,6639,46424
+Vote souple,Froide,17024,4177,0
+Vote souple,Modérée,2670,50458,2736
+Vote souple,Chaude,0,6282,46781
